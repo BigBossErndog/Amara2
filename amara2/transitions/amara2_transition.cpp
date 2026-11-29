@@ -10,6 +10,7 @@ namespace Amara {
     class Transition: public Amara::Action {
     public:
         std::string next_key;
+        Amara::Node* prev_parent = nullptr;
         Amara::Node* next_node = nullptr;
         sol::object next_config = sol::nil;
 
@@ -79,6 +80,12 @@ namespace Amara {
                         funcs.callFunction(actor, "onTransition", get_lua_object());
                     }
                 }
+
+                if (prev_parent && next_node != prev_parent) {
+                    if (!checkWorld(prev_parent)) {
+                        if (destroy_past) prev_parent->destroy();
+                    }
+                }
                 
                 stage = TransitionStage::Completed;
             }
@@ -142,7 +149,7 @@ namespace Amara {
                 }
             }
             
-            Amara::Node* prev_parent = parent;
+            prev_parent = parent;
             
             if (!next_key.empty()) {
                 if (!next_node) {
@@ -178,10 +185,7 @@ namespace Amara {
 
             if (prev_parent && next_node != prev_parent) {
                 prev_parent->transition = nullptr;
-                if (!checkWorld(prev_parent)) {
-                    if (destroy_past) prev_parent->destroy();
-                    else if (just_deactivate) prev_parent->deactivate();
-                }
+                prev_parent->deactivate();
             }
 
             if (clear_garbage) {
