@@ -86,6 +86,9 @@ namespace Amara {
                         if (destroy_past) prev_parent->destroy();
                     }
                 }
+                if (clear_garbage) {
+                    gameProps->clear_garbage();
+                }
                 
                 stage = TransitionStage::Completed;
             }
@@ -186,10 +189,6 @@ namespace Amara {
             if (prev_parent && next_node != prev_parent) {
                 prev_parent->transition = nullptr;
                 prev_parent->deactivate();
-            }
-
-            if (clear_garbage) {
-                gameProps->clear_garbage();
             }
 
             stage = TransitionStage::Started;
