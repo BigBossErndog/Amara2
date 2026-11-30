@@ -16,8 +16,6 @@ namespace Amara {
     public:
         std::unordered_map<std::string, NodeDescriptor> descriptors;
         std::unordered_map<std::string, std::function<Node*()>> factory;
-        std::unordered_map<std::string, std::string> readScripts;
-        std::unordered_map<std::string, sol::function> compiledScripts;
         static inline std::unordered_map<std::string, std::function<sol::object(Node*)>> nodeRegistry;
 
         Amara::GameProps* gameProps = nullptr;
@@ -27,15 +25,9 @@ namespace Amara {
 
         bool exists(std::string key) {
             if (factory.find(key) != factory.end()) return true;
-            if (compiledScripts.find(key) != compiledScripts.end())  return true;
-            if (readScripts.find(key) != readScripts.end()) return true;
             if (descriptors.find(key) != descriptors.end()) return true;
 
             return false;
-        }
-
-        void add(std::string key, sol::function func) {
-            compiledScripts[key] = func;
         }
 
         bool load(std::string key, std::string path) {
@@ -51,13 +43,7 @@ namespace Amara {
                 return false;
             }
             
-            if (String::endsWith(script_path, ".lua")) {
-                readScripts[key] = script_path;
-            }
-            else if (String::endsWith(script_path, ".luac")) {
-                compiledScripts[key] = gameProps->system->load_script(script_path);
-            }
-            else if (String::endsWith(script_path, ".amara")) {
+            if (String::endsWith(script_path, ".amara")) {
                 NodeDescriptor desc;
                 nlohmann::json data = gameProps->system->readJSON(script_path);
                 desc.data = data;
@@ -112,29 +98,7 @@ namespace Amara {
                 return prepNode(node, key);
             }
             
-            if (compiledScripts.find(key) != compiledScripts.end()) {
-                try {
-                    sol::object result = compiledScripts[key]();
-                    return prepNode(result.as<Amara::Node*>(), key);
-                }
-                catch (const sol::error& e) {
-                    debug_log("Failed to create Node \"", key, "\".");
-                    gameProps->breakWorld();
-                    return nullptr;
-                }
-            }
-            else if (readScripts.find(key) != readScripts.end()) {
-                try {
-                    sol::object result = gameProps->system->run(readScripts[key]);
-                    return prepNode(result.as<Amara::Node*>(), key);
-                }
-                catch (const sol::error& e) {
-                    debug_log("Failed to create Node \"", key, "\" from script \"", gameProps->system->getScriptPath(readScripts[key]), "\".");
-                    gameProps->breakWorld();
-                    return nullptr;
-                }
-            }
-            else if (descriptors.find(key) != descriptors.end()) {
+            if (descriptors.find(key) != descriptors.end()) {
                 NodeDescriptor& desc = descriptors[key];
 
                 Amara::Node* node = create(desc.baseNodeID);
@@ -180,17 +144,6 @@ namespace Amara {
             fatal_error("Error: NodeID \"", key, "\" was not found.");
             gameProps->breakWorld();
             return nullptr;
-        }
-        
-        sol::object luaCreate(std::string key, sol::object config) {
-            Amara::Node* node = create(key);
-            if (!node) return sol::nil;
-
-            if (config.valid()) {
-                node->luaConfigure(config);
-            }
-
-            return node->get_lua_object();
         }
 
         void defineNode(std::string nodeName, std::string baseName, sol::object config) {
@@ -395,16 +348,12 @@ namespace Amara {
                     sol::resolve<bool(std::string, std::string)>(&NodeFactory::load),
                     sol::resolve<bool(std::string)>(&NodeFactory::load)
                 ),
-                "add", &NodeFactory::add,
-                "create", &NodeFactory::luaCreate,
                 "define", &NodeFactory::defineNode,
                 "exists", &NodeFactory::exists
             );
         }
 
         void clear() {
-            readScripts.clear();
-            compiledScripts.clear();
             descriptors.clear();
             factory.clear();
             nodeRegistry.clear();
