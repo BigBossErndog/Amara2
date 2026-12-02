@@ -6,7 +6,7 @@ namespace Amara {
         bool passChildren = false;
 
         Amara::Node* next_node = nullptr;
-
+        
         DelayNode(): Amara::Action() {
             set_base_node_id("DelayNode");
         }

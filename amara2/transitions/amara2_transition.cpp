@@ -48,6 +48,7 @@ namespace Amara {
                 destroy();
                 return;
             }
+            if (parent != next_node) return;
 
             if (stage == TransitionStage::Started) {
                 if (next_node == nullptr) stage = TransitionStage::Created;
@@ -188,7 +189,9 @@ namespace Amara {
 
             if (prev_parent && next_node != prev_parent) {
                 prev_parent->transition = nullptr;
-                prev_parent->deactivate();
+                if (!checkWorld(prev_parent)) {
+                    prev_parent->deactivate();
+                }
             }
 
             stage = TransitionStage::Started;

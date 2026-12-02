@@ -26,6 +26,7 @@ namespace Amara {
 
             SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
             SDL_SetHint(SDL_HINT_MOUSE_TOUCH_EVENTS, "0");
+            SDL_SetHint(SDL_HINT_PEN_TOUCH_EVENTS, "0");
             
             gameProps->cursor_map[Amara::CursorEnum::Default] = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_DEFAULT);
             gameProps->cursor_map[Amara::CursorEnum::Pointer] = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_POINTER);
